@@ -1,15 +1,27 @@
 # fake-imasage
-fake-imasage là ứng dụng Node.js chạy cục bộ để dựng và tùy chỉnh ảnh chụp hội thoại kiểu iPhone.
+fake-imasage (Messages Studio) là ứng dụng web tĩnh thuần HTML, CSS và JavaScript chạy hoàn toàn trong trình duyệt để dựng và tùy chỉnh hội thoại kiểu iPhone, không cần backend Node.js hay VPS khi vận hành.
 
-## Chạy ứng dụng
+## Triển khai trên GitHub Pages
 
-Yêu cầu Node.js 18 trở lên.
+Repository đã được cấu hình sẵn workflow tại `.github/workflows/deploy.yml` để xuất bản trực tiếp thư mục `public/` (hỗ trợ URL dạng `https://<username>.github.io/fake-imasage/`):
+
+1. Mở **Settings → Pages** trên repository GitHub.
+2. Tại mục **Build and deployment → Source**, chọn **GitHub Actions**.
+3. Đẩy code lên nhánh `main` (hoặc vào **Actions → Deploy fake-imasage to GitHub Pages → Run workflow**) để triển khai.
+
+## Xem trước cục bộ (tùy chọn)
+
+Không yêu cầu Node.js để chạy ứng dụng; có thể phục vụ trực tiếp thư mục `public/` bằng bất kỳ web server tĩnh nào, ví dụ:
+
+```bash
+python3 -m http.server 8000 --directory public
+```
+
+Hoặc dùng script hỗ trợ cục bộ tùy chọn (`node server.js`, không dùng cho môi trường production):
 
 ```bash
 npm start
 ```
-
-Mở `http://localhost:3000` trên máy tính hoặc điện thoại cùng mạng. Để mở từ điện thoại, thay `localhost` bằng địa chỉ IP nội bộ của máy đang chạy server.
 
 ## Sử dụng
 

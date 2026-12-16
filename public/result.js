@@ -6,6 +6,7 @@ function formatThreadDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'Hôm nay';
   const [year, month, day] = value.split('-').map(Number);
   const selectedDate = new Date(year, month - 1, day);
+  if (Number.isNaN(selectedDate.getTime())) return 'Hôm nay';
   const now = new Date();
   if (selectedDate.toDateString() === now.toDateString()) return 'Hôm nay';
   return selectedDate.toLocaleDateString('vi-VN', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -22,7 +23,7 @@ try {
   snapshot = null;
 }
 
-if (!snapshot || !Array.isArray(snapshot.messages)) {
+if (!snapshot || typeof snapshot !== 'object' || !Array.isArray(snapshot.messages)) {
   emptyState.hidden = false;
 } else {
   conversation.hidden = false;
@@ -48,7 +49,7 @@ if (!snapshot || !Array.isArray(snapshot.messages)) {
 
   const resultMessages = document.querySelector('#result-messages');
   for (const item of snapshot.messages) {
-    if (typeof item.text !== 'string') continue;
+    if (!item || typeof item !== 'object' || typeof item.text !== 'string') continue;
     const bubble = document.createElement('article');
     const content = document.createElement('p');
     const time = document.createElement('time');
@@ -67,7 +68,7 @@ if (!snapshot || !Array.isArray(snapshot.messages)) {
     }
   }
 
-  const firstMessage = snapshot.messages.find((item) => typeof item.time === 'string');
+  const firstMessage = snapshot.messages.find((item) => item && typeof item === 'object' && typeof item.time === 'string');
   if (!snapshot.threadDate && !snapshot.threadInfo && firstMessage) {
     document.querySelector('#result-date').textContent = 'Hôm nay';
     document.querySelector('#result-thread-time').textContent = displayTime(firstMessage.time);

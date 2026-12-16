@@ -447,7 +447,7 @@ function createResult(event) {
     showToast('Đã tạo kết quả');
     return;
   }
-  window.location.assign('/result.html');
+  window.location.assign('./result.html');
 }
 
 document.querySelectorAll('.create-action').forEach((button) => button.addEventListener('click', createResult));
