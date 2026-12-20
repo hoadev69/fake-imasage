@@ -1,6 +1,9 @@
+const { renderThread, todayISO, parseISODate, normalizeTime } = window.ThreadView;
+
 const conversation = document.querySelector('.conversation');
 const messages = document.querySelector('#messages');
 const composer = document.querySelector('#composer');
+const composerField = document.querySelector('#composer-field');
 const messageInput = document.querySelector('#message-input');
 const sendButton = document.querySelector('.send-button');
 const addButton = document.querySelector('#add-button');
@@ -14,33 +17,23 @@ for (const dialog of [settingsDialog, messageDialog]) {
     if (event.target === dialog) dialog.close();
   });
 }
+
+const SERVICE_LABELS = { sms: 'Tin nhắn văn bản • SMS', imessage: 'iMessage' };
+const PLACEHOLDERS = { sms: 'Tin nhắn văn bản • SMS', imessage: 'iMessage' };
+const threadSettings = { service: 'sms', unread: 12, signal: 4 };
+
 let toastTimer;
 let clearAnimationTimer;
 let deletedMessagesSnapshot = null;
 let editingMessageId;
-let messageItems = Array.from(messages.querySelectorAll('.message'), (message) => ({
-  id: `${Date.now()}-${Math.random()}`,
-  text: message.querySelector('p').textContent,
-  direction: message.classList.contains('sent') ? 'sent' : 'received',
-  time: message.querySelector('time').textContent,
-}));
+
+function newMessageId() {
+  return `${Date.now()}-${Math.random()}`;
+}
 
 function currentTime() {
   const now = new Date();
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-}
-
-function currentDate() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
-
-function formatThreadDate(value) {
-  const [year, month, day] = value.split('-').map(Number);
-  const selectedDate = new Date(year, month - 1, day);
-  const now = new Date();
-  if (selectedDate.toDateString() === now.toDateString()) return 'Hôm nay';
-  return selectedDate.toLocaleDateString('vi-VN', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 function displayTime(value) {
@@ -49,13 +42,22 @@ function displayTime(value) {
 }
 
 function pickerTime(value) {
-  const match = /^(\d{1,2}):(\d{2})$/.exec(String(value));
-  return match ? `${match[1].padStart(2, '0')}:${match[2]}` : currentTime();
+  return normalizeTime(value) || currentTime();
 }
 
+function pickerDate(value) {
+  return parseISODate(value) ? String(value) : todayISO();
+}
+
+let messageItems = Array.from(messages.querySelectorAll('.message'), (message) => ({
+  id: newMessageId(),
+  text: message.querySelector('p').textContent,
+  direction: message.classList.contains('sent') ? 'sent' : 'received',
+  date: todayISO(),
+  time: pickerTime(message.dataset.time),
+}));
+
 document.querySelector('#status-time').textContent = displayTime(currentTime());
-conversation.dataset.threadDate = currentDate();
-conversation.dataset.threadTime = '09:38';
 
 function groupPhoneDigits(digits, groupSizes) {
   const groups = [];
@@ -116,6 +118,25 @@ phoneInput.addEventListener('input', () => {
   phoneInput.setSelectionRange(caret, caret);
 });
 
+function applyThreadSettings() {
+  const { service, unread, signal } = threadSettings;
+  conversation.dataset.service = service;
+  document.querySelector('#service-label').textContent = SERVICE_LABELS[service];
+  messageInput.placeholder = PLACEHOLDERS[service];
+  const badge = document.querySelector('#unread-badge');
+  badge.textContent = String(unread);
+  badge.hidden = unread === 0;
+  document.querySelector('#signal-icon').dataset.level = String(signal);
+}
+
+function applyBattery(battery) {
+  document.querySelector('#battery-level').style.width = `${battery}%`;
+  document.querySelector('#battery-percentage').textContent = String(battery);
+  const batteryIcon = document.querySelector('.battery');
+  batteryIcon.setAttribute('aria-label', `Pin ${battery} phần trăm`);
+  batteryIcon.classList.toggle('is-low', battery <= 20);
+}
+
 function syncClearActions() {
   const canRestore = deletedMessagesSnapshot !== null;
   const disabled = !canRestore && messageItems.length === 0;
@@ -139,46 +160,22 @@ function renderMessages() {
     clearTimeout(clearAnimationTimer);
     messages.classList.remove('is-clearing');
   }
-  messages.replaceChildren();
-  for (const item of messageItems) {
-    const row = document.createElement('div');
-    const bubble = document.createElement('article');
-    const content = document.createElement('p');
-    const time = document.createElement('time');
-    const deleteHint = document.createElement('span');
-    row.className = `message-row ${item.direction}`;
-    row.dataset.messageId = item.id;
-    deleteHint.className = 'swipe-delete-hint';
-    deleteHint.setAttribute('aria-hidden', 'true');
-    deleteHint.textContent = 'Xóa';
-    bubble.className = `message ${item.direction}`;
-    bubble.dataset.messageId = item.id;
-    bubble.tabIndex = 0;
-    bubble.setAttribute('role', 'button');
-    bubble.setAttribute('aria-label', `Chỉnh sửa tin nhắn: ${item.text}`);
-    content.textContent = item.text;
-    time.textContent = displayTime(item.time);
-    bubble.append(content, time);
-    row.append(deleteHint, bubble);
-    messages.append(row);
-
-    if (item.direction === 'sent') {
-      const receipt = document.createElement('span');
-      receipt.className = 'delivery-status';
-      receipt.textContent = 'Đã gửi';
-      messages.append(receipt);
-    }
-  }
+  renderThread(messages, messageItems, { service: threadSettings.service, editable: true });
   syncClearActions();
 }
 
-function openMessageDialog({ messageId = null, text = '', direction = 'sent', time = currentTime() } = {}) {
+function defaultMessageDate() {
+  return messageItems.length ? pickerDate(messageItems[messageItems.length - 1].date) : todayISO();
+}
+
+function openMessageDialog({ messageId = null, text = '', direction = 'sent', date = defaultMessageDate(), time = currentTime() } = {}) {
   editingMessageId = messageId;
   const isEditing = messageId !== null;
   document.querySelector('#message-title').textContent = isEditing ? 'Chỉnh sửa tin nhắn' : 'Tin nhắn mới';
   document.querySelector('#message-submit-button').textContent = isEditing ? 'Lưu thay đổi' : 'Thêm tin nhắn';
   document.querySelector('#delete-message-button').hidden = !isEditing;
   messageForm.elements.namedItem('text').value = text;
+  messageForm.elements.namedItem('date').value = pickerDate(date);
   messageForm.elements.namedItem('time').value = pickerTime(time);
   messageForm.elements.namedItem('direction').value = direction;
   document.querySelector('#edit-recipient-label').textContent = document.querySelector('#contact-name').textContent;
@@ -188,7 +185,7 @@ function openMessageDialog({ messageId = null, text = '', direction = 'sent', ti
 function openMessageEditor(messageId) {
   const item = messageItems.find((message) => message.id === messageId);
   if (!item) return;
-  openMessageDialog({ messageId: item.id, text: item.text, direction: item.direction, time: item.time });
+  openMessageDialog({ messageId: item.id, text: item.text, direction: item.direction, date: item.date, time: item.time });
 }
 
 function deleteMessage(messageId) {
@@ -210,9 +207,13 @@ function showToast(text) {
   toastTimer = setTimeout(() => toast.classList.remove('visible'), 1900);
 }
 
-messageInput.addEventListener('input', () => {
-  sendButton.disabled = messageInput.value.trim().length === 0;
-});
+function syncComposer() {
+  const hasText = messageInput.value.trim().length > 0;
+  sendButton.disabled = !hasText;
+  composerField.classList.toggle('has-text', hasText);
+}
+
+messageInput.addEventListener('input', syncComposer);
 
 composer.addEventListener('submit', (event) => {
   event.preventDefault();
@@ -314,20 +315,16 @@ messageForm.addEventListener('submit', (event) => {
   const data = new FormData(messageForm);
   const text = String(data.get('text')).trim();
   if (!text) return;
+  const direction = data.get('direction') === 'received' ? 'received' : 'sent';
+  const date = pickerDate(data.get('date'));
+  const time = pickerTime(data.get('time'));
   const item = messageItems.find((message) => message.id === editingMessageId);
   if (item) {
-    item.text = text;
-    item.direction = String(data.get('direction'));
-    item.time = pickerTime(data.get('time'));
+    Object.assign(item, { text, direction, date, time });
   } else {
-    messageItems.push({
-      id: `${Date.now()}-${Math.random()}`,
-      text,
-      direction: String(data.get('direction')),
-      time: pickerTime(data.get('time')),
-    });
+    messageItems.push({ id: newMessageId(), text, direction, date, time });
     messageInput.value = '';
-    sendButton.disabled = true;
+    syncComposer();
   }
   renderMessages();
   messageDialog.close();
@@ -342,22 +339,17 @@ document.querySelector('#delete-message-button').addEventListener('click', () =>
 });
 
 function openSettings() {
-  const data = new FormData(settingsForm);
-  data.set('name', conversation.dataset.recipientPhone || phoneInput.value);
-  data.set('threadDate', conversation.dataset.threadDate || currentDate());
-  data.set('threadTime', conversation.dataset.threadTime || '09:38');
-  data.set('time', pickerTime(document.querySelector('#status-time').textContent));
-  data.set('battery', document.querySelector('#battery-level').style.width.replace('%', '') || '86');
-  for (const [name, value] of data) {
-    const field = settingsForm.elements.namedItem(name);
-    if (field && field.type !== 'select-one') field.value = value;
-  }
+  settingsForm.elements.namedItem('name').value = conversation.dataset.recipientPhone || phoneInput.value;
+  settingsForm.elements.namedItem('time').value = pickerTime(document.querySelector('#status-time').textContent);
+  settingsForm.elements.namedItem('battery').value = document.querySelector('#battery-percentage').textContent || '86';
+  settingsForm.elements.namedItem('signal').value = String(threadSettings.signal);
+  settingsForm.elements.namedItem('unread').value = String(threadSettings.unread);
+  settingsForm.elements.namedItem('service').value = threadSettings.service;
   settingsForm.elements.namedItem('wallpaper').value = conversation.dataset.wallpaper || 'light';
   settingsDialog.showModal();
 }
 
 document.querySelector('#customize-button').addEventListener('click', openSettings);
-document.querySelector('.video-button').addEventListener('click', openSettings);
 document.querySelector('#contact-trigger').addEventListener('click', openSettings);
 
 settingsForm.addEventListener('submit', (event) => {
@@ -365,22 +357,21 @@ settingsForm.addEventListener('submit', (event) => {
   event.preventDefault();
   const data = new FormData(settingsForm);
   const name = String(data.get('name')).trim() || '+84';
-  const threadDate = String(data.get('threadDate'));
-  const threadTime = String(data.get('threadTime'));
   const time = String(data.get('time')).trim();
   const battery = Math.min(100, Math.max(1, Number(data.get('battery')) || 1));
+  const signal = Math.min(4, Math.max(1, Number.parseInt(data.get('signal'), 10) || 4));
+  const unread = Math.min(9999, Math.max(0, Number.parseInt(data.get('unread'), 10) || 0));
+  const service = data.get('service') === 'imessage' ? 'imessage' : 'sms';
+  const wallpaper = ['light', 'dark', 'blue'].includes(data.get('wallpaper')) ? String(data.get('wallpaper')) : 'light';
 
   conversation.dataset.recipientPhone = name;
-  conversation.dataset.threadDate = threadDate;
-  conversation.dataset.threadTime = threadTime;
   document.querySelector('#contact-name').textContent = name;
-  document.querySelector('#thread-date').textContent = formatThreadDate(threadDate);
-  document.querySelector('#thread-time').textContent = displayTime(threadTime);
   if (/^\d{1,2}:\d{2}$/.test(time)) document.querySelector('#status-time').textContent = displayTime(time);
-  document.querySelector('#battery-level').style.width = `${battery}%`;
-  document.querySelector('#battery-percentage').textContent = String(battery);
-  document.querySelector('.battery').setAttribute('aria-label', `Pin ${battery} phần trăm`);
-  conversation.dataset.wallpaper = String(data.get('wallpaper'));
+  applyBattery(battery);
+  Object.assign(threadSettings, { signal, unread, service });
+  conversation.dataset.wallpaper = wallpaper;
+  applyThreadSettings();
+  renderMessages();
   settingsDialog.close();
   showToast('Đã cập nhật hội thoại');
 });
@@ -428,11 +419,13 @@ document.querySelector('.back-button').addEventListener('click', () => showToast
 
 function createResult(event) {
   const snapshot = {
+    version: 2,
     name: document.querySelector('#contact-name').textContent,
-    threadDate: conversation.dataset.threadDate,
-    threadTime: conversation.dataset.threadTime,
     time: document.querySelector('#status-time').textContent,
     battery: document.querySelector('#battery-percentage').textContent,
+    signal: threadSettings.signal,
+    unread: threadSettings.unread,
+    service: threadSettings.service,
     wallpaper: conversation.dataset.wallpaper || 'light',
     messages: messageItems,
   };
@@ -452,4 +445,6 @@ function createResult(event) {
 
 document.querySelectorAll('.create-action').forEach((button) => button.addEventListener('click', createResult));
 
+applyBattery(86);
+applyThreadSettings();
 renderMessages();

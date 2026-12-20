@@ -1,21 +1,8 @@
+const { renderThread, todayISO, parseISODate, normalizeTime } = window.ThreadView;
 const emptyState = document.querySelector('#result-empty');
 const conversation = document.querySelector('#result-conversation');
+const SERVICE_LABELS = { sms: 'Tin nhắn văn bản • SMS', imessage: 'iMessage' };
 let snapshot;
-
-function formatThreadDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'Hôm nay';
-  const [year, month, day] = value.split('-').map(Number);
-  const selectedDate = new Date(year, month - 1, day);
-  if (Number.isNaN(selectedDate.getTime())) return 'Hôm nay';
-  const now = new Date();
-  if (selectedDate.toDateString() === now.toDateString()) return 'Hôm nay';
-  return selectedDate.toLocaleDateString('vi-VN', { day: 'numeric', month: 'long', year: 'numeric' });
-}
-
-function displayTime(value) {
-  const match = /^(\d{1,2}):(\d{2})$/.exec(String(value));
-  return match ? `${match[1].padStart(2, '0')}:${match[2]}` : '';
-}
 
 try {
   snapshot = JSON.parse(sessionStorage.getItem('fake-imasage-result'));
@@ -28,49 +15,39 @@ if (!snapshot || typeof snapshot !== 'object' || !Array.isArray(snapshot.message
 } else {
   conversation.hidden = false;
   conversation.dataset.wallpaper = ['light', 'dark', 'blue'].includes(snapshot.wallpaper) ? snapshot.wallpaper : 'light';
+  const service = snapshot.service === 'imessage' ? 'imessage' : 'sms';
+  conversation.dataset.service = service;
   const name = typeof snapshot.name === 'string' ? snapshot.name : 'Không tên';
-  const statusTime = /^\d{1,2}:\d{2}$/.test(snapshot.time) ? snapshot.time : '9:41';
+  const statusTime = normalizeTime(snapshot.time) || '09:41';
   const battery = Math.min(100, Math.max(1, Number.parseInt(snapshot.battery, 10) || 86));
+  const signal = Math.min(4, Math.max(1, Number.parseInt(snapshot.signal, 10) || 4));
+  const parsedUnread = Number.parseInt(snapshot.unread, 10);
+  const unread = Number.isFinite(parsedUnread) ? Math.min(9999, Math.max(0, parsedUnread)) : 12;
 
-  document.querySelector('#result-time').textContent = displayTime(statusTime);
+  document.querySelector('#result-time').textContent = statusTime;
   document.querySelector('#result-name').textContent = name;
-  if (typeof snapshot.threadDate === 'string') {
-    document.querySelector('#result-date').textContent = formatThreadDate(snapshot.threadDate);
-  } else if (typeof snapshot.threadInfo === 'string' && snapshot.threadInfo.trim()) {
-    document.querySelector('#result-date').textContent = snapshot.threadInfo;
-    document.querySelector('#result-thread-time').textContent = '';
-  }
-  if (typeof snapshot.threadTime === 'string' && /^\d{1,2}:\d{2}$/.test(snapshot.threadTime)) {
-    document.querySelector('#result-thread-time').textContent = displayTime(snapshot.threadTime);
-  }
+  document.querySelector('#result-signal').dataset.level = String(signal);
+  const badge = document.querySelector('#result-unread');
+  badge.textContent = String(unread);
+  badge.hidden = unread === 0;
+  document.querySelector('#result-service-label').textContent = SERVICE_LABELS[service];
+  document.querySelector('#result-placeholder').textContent = SERVICE_LABELS[service];
   document.querySelector('#result-battery-percentage').textContent = String(battery);
   document.querySelector('#result-battery-level').style.width = `${battery}%`;
-  document.querySelector('#result-battery-icon').setAttribute('aria-label', `Pin ${battery} phần trăm`);
+  const batteryIcon = document.querySelector('#result-battery-icon');
+  batteryIcon.setAttribute('aria-label', `Pin ${battery} phần trăm`);
+  batteryIcon.classList.toggle('is-low', battery <= 20);
 
-  const resultMessages = document.querySelector('#result-messages');
-  for (const item of snapshot.messages) {
-    if (!item || typeof item !== 'object' || typeof item.text !== 'string') continue;
-    const bubble = document.createElement('article');
-    const content = document.createElement('p');
-    const time = document.createElement('time');
-    const direction = item.direction === 'sent' ? 'sent' : 'received';
-    bubble.className = `message ${direction}`;
-    content.textContent = item.text;
-    time.textContent = displayTime(item.time);
-    bubble.append(content, time);
-    resultMessages.append(bubble);
-
-    if (direction === 'sent') {
-      const receipt = document.createElement('span');
-      receipt.className = 'delivery-status';
-      receipt.textContent = 'Đã gửi';
-      resultMessages.append(receipt);
-    }
-  }
-
-  const firstMessage = snapshot.messages.find((item) => item && typeof item === 'object' && typeof item.time === 'string');
-  if (!snapshot.threadDate && !snapshot.threadInfo && firstMessage) {
-    document.querySelector('#result-date').textContent = 'Hôm nay';
-    document.querySelector('#result-thread-time').textContent = displayTime(firstMessage.time);
-  }
+  // Snapshot cũ (trước khi có ngày theo từng tin) dùng threadDate chung.
+  const fallbackDate = parseISODate(snapshot.threadDate) ? snapshot.threadDate : todayISO();
+  const items = snapshot.messages
+    .filter((item) => item && typeof item === 'object' && typeof item.text === 'string')
+    .map((item, index) => ({
+      id: typeof item.id === 'string' ? item.id : String(index),
+      text: item.text,
+      direction: item.direction === 'sent' ? 'sent' : 'received',
+      date: parseISODate(item.date) ? item.date : fallbackDate,
+      time: normalizeTime(item.time),
+    }));
+  renderThread(document.querySelector('#result-messages'), items, { service, editable: false });
 }
