@@ -207,22 +207,20 @@
       ctx.fill();
     }
 
-    // Wi-Fi icon
-    const wifiCx = 323;
-    const wifiCy = 34.5;
+    // Wi-Fi icon (khớp chính xác SVG .wifi-icon 16x12)
+    ctx.save();
+    ctx.translate(316, 23.25);
     ctx.strokeStyle = theme.ink;
+    ctx.fillStyle = theme.ink;
     ctx.lineCap = 'round';
     ctx.lineWidth = 2.1;
-    ctx.beginPath();
-    ctx.arc(wifiCx, wifiCy, 9.8, -Math.PI * 0.77, -Math.PI * 0.23);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(wifiCx, wifiCy, 6.2, -Math.PI * 0.77, -Math.PI * 0.23);
-    ctx.stroke();
-    ctx.fillStyle = theme.ink;
-    ctx.beginPath();
-    ctx.arc(wifiCx, wifiCy, 2.2, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.stroke(new Path2D('M1.3 4.4a9.8 9.8 0 0 1 13.4 0M3.7 6.9a6.3 6.3 0 0 1 8.6 0'));
+    const wifiDot = new Path2D('M8 11.4 5.9 9.3a3 3 0 0 1 4.2 0Z');
+    ctx.fill(wifiDot);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 1;
+    ctx.stroke(wifiDot);
+    ctx.restore();
 
     // Battery
     const batX = 339;
