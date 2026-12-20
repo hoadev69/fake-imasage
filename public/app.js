@@ -11,8 +11,13 @@ const settingsDialog = document.querySelector('#settings-dialog');
 const settingsForm = document.querySelector('#settings-form');
 const messageDialog = document.querySelector('#message-dialog');
 const messageForm = document.querySelector('#message-form');
+const exportDialog = document.querySelector('#export-dialog');
+const exportPreviewImage = document.querySelector('#export-preview-image');
+const exportDownloadLink = document.querySelector('#export-download-link');
+const exportShareButton = document.querySelector('#export-share-button');
+const exportCloseButton = document.querySelector('#export-close-button');
 const toast = document.querySelector('#toast');
-for (const dialog of [settingsDialog, messageDialog]) {
+for (const dialog of [settingsDialog, messageDialog, exportDialog]) {
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();
   });
@@ -220,9 +225,74 @@ composer.addEventListener('submit', (event) => {
   openNewMessage('sent');
 });
 
-addButton.addEventListener('click', () => {
-  openNewMessage('received');
+let activeExportObjectUrl = null;
+let activeExportFile = null;
+
+function revokeExportObjectUrl() {
+  if (activeExportObjectUrl) {
+    URL.revokeObjectURL(activeExportObjectUrl);
+    activeExportObjectUrl = null;
+  }
+}
+
+exportCloseButton.addEventListener('click', () => exportDialog.close());
+exportDialog.addEventListener('close', () => {
+  activeExportFile = null;
 });
+
+exportShareButton.addEventListener('click', async () => {
+  if (!activeExportFile || typeof navigator.share !== 'function') return;
+  try {
+    await navigator.share({ files: [activeExportFile], title: 'Ảnh hội thoại' });
+  } catch (error) {
+    if (error?.name !== 'AbortError') showToast('Không thể chia sẻ ảnh');
+  }
+});
+
+async function exportConversationImage() {
+  if (!window.ConversationExporter) {
+    showToast('Trình tạo ảnh chưa sẵn sàng');
+    return;
+  }
+  addButton.disabled = true;
+  try {
+    const state = {
+      name: document.querySelector('#contact-name').textContent,
+      time: document.querySelector('#status-time').textContent,
+      battery: Math.min(100, Math.max(1, Number.parseInt(document.querySelector('#battery-percentage').textContent, 10) || 86)),
+      signal: threadSettings.signal,
+      unread: threadSettings.unread,
+      service: threadSettings.service,
+      wallpaper: conversation.dataset.wallpaper || 'light',
+      messages: messageItems,
+    };
+    const { blob, dataUrl, filename } = await window.ConversationExporter.exportToPng(state);
+    revokeExportObjectUrl();
+    activeExportObjectUrl = URL.createObjectURL(blob);
+    exportPreviewImage.src = dataUrl;
+    exportDownloadLink.href = activeExportObjectUrl;
+    exportDownloadLink.download = filename;
+
+    activeExportFile = typeof File === 'function' ? new File([blob], filename, { type: 'image/png' }) : null;
+    const canShareFile = Boolean(
+      activeExportFile
+      && typeof navigator.canShare === 'function'
+      && navigator.canShare({ files: [activeExportFile] }),
+    );
+    exportShareButton.hidden = !canShareFile;
+
+    exportDialog.showModal();
+    exportDownloadLink.click();
+    showToast('Đã tạo ảnh hội thoại');
+  } catch (error) {
+    console.error('Không thể xuất ảnh hội thoại', error);
+    showToast('Không thể tạo ảnh hội thoại');
+  } finally {
+    addButton.disabled = false;
+  }
+}
+
+addButton.addEventListener('click', exportConversationImage);
 
 function handleMessageActivation(event) {
   if (conversation.classList.contains('result-view')) return;

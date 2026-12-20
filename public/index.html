@@ -8,6 +8,7 @@
     <title>Messages Studio</title>
     <link rel="stylesheet" href="./styles.css">
     <script src="./thread.js" defer></script>
+    <script src="./export.js" defer></script>
     <script src="./app.js" defer></script>
   </head>
   <body>
@@ -47,7 +48,7 @@
         </section>
 
         <form class="composer" id="composer">
-          <button class="add-button" id="add-button" type="button" aria-label="Thêm tin nhắn nhận" title="Thêm tin nhắn nhận">
+          <button class="add-button" id="add-button" type="button" aria-label="Tạo và tải ảnh hội thoại" title="Tạo và tải ảnh hội thoại">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14M3 10h14" /></svg>
           </button>
           <div class="composer-field" id="composer-field">
@@ -148,6 +149,22 @@
           <button class="save-button" id="message-submit-button" value="save">Thêm tin nhắn</button>
         </div>
       </form>
+    </dialog>
+    <dialog class="settings-dialog export-dialog" id="export-dialog" aria-labelledby="export-title">
+      <div class="settings-form export-dialog-body">
+        <div class="dialog-heading">
+          <div><span class="eyebrow">XUẤT HÌNH ẢNH</span><h2 id="export-title">Ảnh hội thoại</h2></div>
+          <button class="close-button" id="export-close-button" type="button" aria-label="Đóng">×</button>
+        </div>
+        <div class="export-preview-wrap">
+          <img class="export-preview-image" id="export-preview-image" alt="Ảnh xem trước hội thoại">
+        </div>
+        <p class="field-hint export-hint">Nếu trình duyệt chưa tự lưu, nhấn <strong>Tải ảnh về</strong> hoặc nhấn giữ vào ảnh trên điện thoại để lưu.</p>
+        <div class="export-actions">
+          <a class="save-button export-download-button" id="export-download-link" href="#" download="fake-imessage.png">Tải ảnh về</a>
+          <button class="share-image-button" id="export-share-button" type="button" hidden>Chia sẻ</button>
+        </div>
+      </div>
     </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </body>

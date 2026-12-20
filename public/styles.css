@@ -375,6 +375,15 @@ input, select { transition: border-color 140ms ease, box-shadow 140ms ease; }
 .delete-message-button { min-height: 42px; padding: 0 8px; border: 0; color: #be3434; background: transparent; cursor: pointer; font-size: 13px; }
 .delete-message-button[hidden] { display: none; }
 .save-button { width: 100%; height: 44px; margin-top: 24px; border: 0; border-radius: 9px; color: #fff; background: var(--ios-blue); cursor: pointer; font-weight: 600; }
+.export-dialog { width: min(440px, calc(100% - 32px)); max-height: min(820px, calc(100dvh - 32px)); }
+.export-dialog-body .dialog-heading { margin-bottom: 16px; }
+.export-preview-wrap { display: flex; justify-content: center; padding: 12px; border: 1px solid var(--divider); border-radius: 14px; background: #f5f6f8; }
+.export-preview-image { display: block; width: auto; max-width: 100%; max-height: 46dvh; border-radius: 18px; box-shadow: 0 12px 32px #17181b1f; }
+.export-hint { text-align: center; }
+.export-actions { margin-top: 16px; display: flex; gap: 10px; }
+.export-download-button { flex: 1 1 auto; margin-top: 0; display: grid; place-items: center; text-decoration: none; }
+.share-image-button { height: 44px; padding: 0 18px; flex: 0 0 auto; border: 1px solid var(--field-border); border-radius: 9px; color: var(--ink); background: #fff; cursor: pointer; font-weight: 600; }
+.share-image-button[hidden] { display: none; }
 .toast { position: fixed; z-index: 2; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); padding: 10px 15px; border-radius: 20px; color: #fff; background: #222329eF; font-size: 13px; opacity: 0; pointer-events: none; transform: translate(-50%, 8px); transition: opacity 160ms, transform 160ms; }
 .toast.visible { opacity: 1; transform: translate(-50%, 0); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
