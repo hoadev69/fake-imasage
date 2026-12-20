@@ -22,6 +22,9 @@ for (const dialog of [settingsDialog, messageDialog, exportDialog]) {
     if (event.target === dialog) dialog.close();
   });
 }
+document.querySelectorAll('.close-button').forEach((button) => {
+  button.addEventListener('click', () => button.closest('dialog')?.close());
+});
 
 const SERVICE_LABELS = { sms: 'Tin nhắn văn bản • SMS', imessage: 'iMessage' };
 const PLACEHOLDERS = { sms: 'Tin nhắn văn bản • SMS', imessage: 'iMessage' };
