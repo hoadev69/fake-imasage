@@ -2,8 +2,8 @@
   'use strict';
 
   const SF_FONT = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Roboto, Arial, sans-serif";
-  const LOGICAL_WIDTH = 393;
-  const MIN_HEIGHT = 852;
+  const LOGICAL_WIDTH = 414;
+  const LOGICAL_HEIGHT = 896;
   const SCALE = 3;
 
   const THEMES = {
@@ -198,7 +198,7 @@
     ctx.fillText(state.time || '09:41', 34, 29);
 
     // Signal bars (4 bars)
-    const sigX = 292;
+    const sigX = 313;
     const sigBottom = 35;
     const heights = [4, 6, 8.5, 11];
     for (let i = 0; i < 4; i += 1) {
@@ -209,7 +209,7 @@
 
     // Wi-Fi icon (khớp chính xác SVG .wifi-icon 16x12)
     ctx.save();
-    ctx.translate(316, 23.25);
+    ctx.translate(337, 23.25);
     ctx.strokeStyle = theme.ink;
     ctx.fillStyle = theme.ink;
     ctx.lineCap = 'round';
@@ -223,7 +223,7 @@
     ctx.restore();
 
     // Battery
-    const batX = 339;
+    const batX = 360;
     const batY = 23;
     const batW = 26;
     const batH = 12.5;
@@ -535,21 +535,29 @@
       cursorY += 15;
     }
 
-    const totalHeight = Math.max(MIN_HEIGHT, cursorY + 84);
+    const headerBottom = 169;
+    const composerTop = LOGICAL_HEIGHT - 14 - 42;
+    const maxContentBottom = composerTop - 10;
+    const scrollOffset = cursorY > maxContentBottom ? maxContentBottom - cursorY : 0;
+
     const canvas = document.createElement('canvas');
     canvas.width = LOGICAL_WIDTH * SCALE;
-    canvas.height = totalHeight * SCALE;
+    canvas.height = LOGICAL_HEIGHT * SCALE;
     const ctx = canvas.getContext('2d');
     ctx.scale(SCALE, SCALE);
 
     // Background
     ctx.fillStyle = theme.thread;
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, totalHeight);
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
-    drawStatusBar(ctx, theme, state);
-    drawHeader(ctx, theme, state);
+    // Clip messages to the viewport between header and composer
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, headerBottom - 2, LOGICAL_WIDTH, composerTop - 6 - (headerBottom - 2));
+    ctx.clip();
 
     for (const node of layoutItems) {
+      const ny = node.y + scrollOffset;
       if (node.type === 'separator') {
         const { time, label, joiner } = node.parts;
         ctx.save();
@@ -566,16 +574,16 @@
 
         if (prefix) {
           ctx.font = `400 12px ${SF_FONT}`;
-          ctx.fillText(prefix, sx, node.y);
+          ctx.fillText(prefix, sx, ny);
           sx += prefixW;
         }
         if (label) {
           ctx.font = `500 12px ${SF_FONT}`;
-          ctx.fillText(label, sx, node.y);
+          ctx.fillText(label, sx, ny);
         }
         ctx.restore();
       } else if (node.type === 'bubble') {
-        drawBubble(ctx, theme, state, node.x, node.y, node.w, node.h, node.direction, node.hasTail);
+        drawBubble(ctx, theme, state, node.x, ny, node.w, node.h, node.direction, node.hasTail);
         ctx.save();
         const ink = node.direction === 'sent' ? theme.sentInk : theme.receivedInk;
         ctx.fillStyle = ink;
@@ -586,7 +594,7 @@
 
         node.lines.forEach((segs, lineIdx) => {
           let tx = node.x + padX;
-          const ty = node.y + padTop + lineIdx * lineHeight + 1.5;
+          const ty = ny + padTop + lineIdx * lineHeight + 1.5;
           for (const seg of segs) {
             const w = ctx.measureText(seg.text).width;
             ctx.fillText(seg.text, tx, ty);
@@ -607,12 +615,16 @@
         ctx.font = `500 11px ${SF_FONT}`;
         ctx.textAlign = 'right';
         ctx.textBaseline = 'top';
-        ctx.fillText('Đã gửi', LOGICAL_WIDTH - 22, node.y);
+        ctx.fillText('Đã gửi', LOGICAL_WIDTH - 22, ny);
         ctx.restore();
       }
     }
 
-    drawComposer(ctx, theme, state, totalHeight);
+    ctx.restore();
+
+    drawStatusBar(ctx, theme, state);
+    drawHeader(ctx, theme, state);
+    drawComposer(ctx, theme, state, LOGICAL_HEIGHT);
 
     return new Promise((resolve, reject) => {
       canvas.toBlob((blob) => {
