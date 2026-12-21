@@ -1,4 +1,6 @@
 const { renderThread, todayISO, parseISODate, normalizeTime } = window.ThreadView;
+document.addEventListener('selectstart', (event) => event.preventDefault());
+document.addEventListener('dragstart', (event) => event.preventDefault());
 const emptyState = document.querySelector('#result-empty');
 const conversation = document.querySelector('#result-conversation');
 const SERVICE_LABELS = { sms: 'Tin nhắn văn bản • SMS', imessage: 'iMessage' };

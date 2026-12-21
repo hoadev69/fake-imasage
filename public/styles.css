@@ -18,7 +18,8 @@
   --sf: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Roboto, Arial, sans-serif;
 }
 
-* { box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input:not([type='hidden']):not([type='radio']):not([type='checkbox']), textarea { -webkit-user-select: text; user-select: text; }
 
 body {
   min-width: 320px;

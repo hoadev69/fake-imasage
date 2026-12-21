@@ -322,6 +322,13 @@ function handleMessageActivation(event) {
 
 messages.addEventListener('click', handleMessageActivation);
 messages.addEventListener('keydown', handleMessageActivation);
+document.addEventListener('selectstart', (event) => {
+  const tag = event.target?.tagName;
+  if (tag !== 'INPUT' && tag !== 'TEXTAREA') event.preventDefault();
+});
+document.addEventListener('dragstart', (event) => {
+  event.preventDefault();
+});
 
 let activeSwipe = null;
 let swipedMessageId = null;
