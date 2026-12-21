@@ -219,9 +219,21 @@ function syncComposer() {
   const hasText = messageInput.value.trim().length > 0;
   sendButton.disabled = !hasText;
   composerField.classList.toggle('has-text', hasText);
+
+  messageInput.style.height = 'auto';
+  const maxHeight = 132;
+  const nextHeight = Math.min(messageInput.scrollHeight, maxHeight);
+  messageInput.style.height = `${Math.max(30, nextHeight)}px`;
+  messageInput.style.overflowY = messageInput.scrollHeight > maxHeight ? 'auto' : 'hidden';
 }
 
 messageInput.addEventListener('input', syncComposer);
+messageInput.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+  if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
+  event.preventDefault();
+  if (messageInput.value.trim().length > 0) composer.requestSubmit();
+});
 
 composer.addEventListener('submit', (event) => {
   event.preventDefault();

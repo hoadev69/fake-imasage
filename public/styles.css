@@ -266,10 +266,19 @@ input, select { transition: border-color 140ms ease, box-shadow 140ms ease; }
 .message-row.is-swiping .message { transition: none; }
 .message-row.is-pointer-down .message { user-select: none; }
 .message-row.is-removing .message { opacity: 0; }
+.conversation:not(.result-view) .messages,
+.conversation:not(.result-view) .timestamp-separator,
+.conversation:not(.result-view) .message,
+.conversation:not(.result-view) .message p,
+.conversation:not(.result-view) .data-detector {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 .conversation:not(.result-view) .message { cursor: pointer; }
 .conversation:not(.result-view) .message:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
-  .conversation:not(.result-view) .message { cursor: grab; user-select: none; }
+  .conversation:not(.result-view) .message { cursor: grab; }
   .conversation:not(.result-view) .message-row:not(.is-swiping):not(.is-removing):hover .message { transform: translateY(-1px); }
   .message-row.is-swiping .message { cursor: grabbing; }
 }
@@ -278,10 +287,11 @@ input, select { transition: border-color 140ms ease, box-shadow 140ms ease; }
 }
 
 /* Ô soạn tin */
-.composer { flex: 0 0 auto; padding: 8px 22px max(14px, env(safe-area-inset-bottom)) 24px; display: flex; align-items: center; gap: 10px; }
+.composer { flex: 0 0 auto; padding: 8px 22px max(14px, env(safe-area-inset-bottom)) 24px; display: flex; align-items: flex-end; gap: 10px; }
 .add-button {
   width: 40px;
   height: 40px;
+  margin-bottom: 1px;
   flex: 0 0 40px;
   display: grid;
   place-items: center;
@@ -296,11 +306,11 @@ input, select { transition: border-color 140ms ease, box-shadow 140ms ease; }
 .add-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .composer-field {
   min-width: 0;
-  height: 42px;
+  min-height: 42px;
   flex: 1 1 auto;
-  padding: 0 6px 0 16px;
+  padding: 5px 6px 5px 16px;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 6px;
   border: 1px solid var(--glass-border);
   border-radius: 21px;
@@ -308,10 +318,26 @@ input, select { transition: border-color 140ms ease, box-shadow 140ms ease; }
   box-shadow: var(--glass-shadow);
 }
 .composer-field:focus-within { border-color: color-mix(in srgb, var(--bubble-sent) 55%, transparent); }
-.composer input { width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; color: var(--ink); background: transparent; font: 400 17px/1 var(--sf); letter-spacing: -.3px; }
+.composer textarea,
+.composer input {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  max-height: 132px;
+  padding: 4px 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow-y: hidden;
+  color: var(--ink);
+  background: transparent;
+  font: 400 17px/22px var(--sf);
+  letter-spacing: -.3px;
+}
+.composer textarea::placeholder,
 .composer input::placeholder { color: var(--placeholder); opacity: 1; }
 .composer-placeholder { min-width: 0; flex: 1 1 auto; overflow: hidden; color: var(--placeholder); font: 400 17px/1 var(--sf); letter-spacing: -.3px; white-space: nowrap; text-overflow: ellipsis; }
-.dictation-icon { width: 22px; height: 22px; flex: 0 0 22px; margin-right: 6px; fill: none; stroke: var(--icon-muted); stroke-width: 1.8; stroke-linecap: round; }
+.dictation-icon { width: 22px; height: 22px; flex: 0 0 22px; margin: 0 6px 4px 0; fill: none; stroke: var(--icon-muted); stroke-width: 1.8; stroke-linecap: round; }
 .send-button { width: 30px; height: 30px; flex: 0 0 30px; display: none; place-items: center; padding: 0; border: 0; border-radius: 50%; color: #fff; background: var(--bubble-sent); cursor: pointer; }
 .send-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .composer-field.has-text .send-button { display: grid; }
