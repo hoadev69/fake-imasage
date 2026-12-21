@@ -293,7 +293,7 @@ input, select { transition: border-color 140ms ease, box-shadow 140ms ease; }
   box-shadow: var(--glass-shadow);
   cursor: pointer;
 }
-.add-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+.add-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .composer-field {
   min-width: 0;
   height: 42px;
