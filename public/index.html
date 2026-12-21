@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="./styles.css">
     <script src="./thread.js" defer></script>
     <script src="./export.js" defer></script>
+    <script src="./picker.js" defer></script>
     <script src="./app.js" defer></script>
   </head>
   <body>
@@ -91,7 +92,14 @@
         <label class="field-label" for="setting-name">Số điện thoại</label>
         <input class="text-field" id="setting-name" name="name" type="tel" inputmode="tel" autocomplete="tel" maxlength="32" value="+84 912 345 678">
         <div class="field-row">
-          <div><label class="field-label" for="setting-time">Giờ trên thanh trạng thái</label><div class="time-field-control"><input class="text-field status-bar-time-field" id="setting-time" name="time" type="time" value="09:41" required></div></div>
+          <div>
+            <span class="field-label" id="label-setting-time">Giờ trên thanh trạng thái</span>
+            <input id="setting-time" name="time" type="hidden" value="09:41">
+            <button class="text-field picker-trigger" type="button" data-picker="time" data-target="#setting-time" aria-labelledby="label-setting-time">
+              <span class="picker-value">09:41</span>
+              <svg class="picker-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" /><path d="M10 6v4.2l2.8 1.6" /></svg>
+            </button>
+          </div>
           <div><label class="field-label" for="setting-battery">Pin (%)</label><input class="text-field" id="setting-battery" name="battery" type="number" min="1" max="100" value="86" inputmode="numeric"></div>
         </div>
         <div class="field-row">
@@ -140,8 +148,22 @@
           <label><input type="radio" name="direction" value="sent"><span>Tôi</span></label>
         </div>
         <div class="field-row thread-date-time-row">
-          <div><label class="field-label" for="edit-message-date">Ngày gửi</label><input class="text-field" id="edit-message-date" name="date" type="date" required></div>
-          <div><label class="field-label" for="edit-message-time">Giờ gửi</label><div class="time-field-control"><input class="text-field message-time-field" id="edit-message-time" name="time" type="time" required></div></div>
+          <div>
+            <span class="field-label" id="label-edit-date">Ngày gửi</span>
+            <input id="edit-message-date" name="date" type="hidden">
+            <button class="text-field picker-trigger" type="button" data-picker="date" data-target="#edit-message-date" aria-labelledby="label-edit-date">
+              <span class="picker-value">--/--/----</span>
+              <svg class="picker-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2" /><path d="M3 8.5h14M7 2.8v3M13 2.8v3" /></svg>
+            </button>
+          </div>
+          <div>
+            <span class="field-label" id="label-edit-time">Giờ gửi</span>
+            <input id="edit-message-time" name="time" type="hidden">
+            <button class="text-field picker-trigger" type="button" data-picker="time" data-target="#edit-message-time" aria-labelledby="label-edit-time">
+              <span class="picker-value">--:--</span>
+              <svg class="picker-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" /><path d="M10 6v4.2l2.8 1.6" /></svg>
+            </button>
+          </div>
         </div>
         <p class="field-hint">Mốc thời gian tự hiện khi sang ngày khác hoặc cách tin trước từ 1 giờ trở lên.</p>
         <div class="message-form-actions">
@@ -163,6 +185,68 @@
         <div class="export-actions">
           <a class="save-button export-download-button" id="export-download-link" href="#" download="IMG_1000.png">Tải ảnh về</a>
           <button class="share-image-button" id="export-share-button" type="button" hidden>Chia sẻ</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog class="settings-dialog picker-dialog" id="time-picker-dialog" aria-labelledby="time-picker-title">
+      <div class="settings-form picker-dialog-body">
+        <div class="dialog-heading">
+          <div><span class="eyebrow">THỜI GIAN</span><h2 id="time-picker-title">Chọn giờ</h2></div>
+          <button class="close-button" type="button" aria-label="Đóng">×</button>
+        </div>
+        <div class="tp-digital" aria-label="Nhập giờ và phút">
+          <input class="tp-num-box" id="tp-hour-input" type="text" inputmode="numeric" maxlength="2" aria-label="Giờ">
+          <span class="tp-colon" aria-hidden="true">:</span>
+          <input class="tp-num-box" id="tp-minute-input" type="text" inputmode="numeric" maxlength="2" aria-label="Phút">
+        </div>
+        <div class="picker-presets">
+          <button class="preset-chip" type="button" data-time-preset="now">Bây giờ</button>
+          <button class="preset-chip" type="button" data-time-preset="1">+1 phút</button>
+          <button class="preset-chip" type="button" data-time-preset="5">+5 phút</button>
+        </div>
+        <div class="tp-wheels" aria-label="Cuộn chọn giờ và phút">
+          <div class="tp-wheel-highlight" aria-hidden="true"></div>
+          <div class="tp-wheel-col">
+            <span class="tp-col-label">Giờ</span>
+            <div class="tp-wheel" id="tp-hour-wheel" role="listbox" aria-label="Danh sách giờ"></div>
+          </div>
+          <div class="tp-wheel-col">
+            <span class="tp-col-label">Phút</span>
+            <div class="tp-wheel" id="tp-minute-wheel" role="listbox" aria-label="Danh sách phút"></div>
+          </div>
+        </div>
+        <div class="picker-actions">
+          <button class="picker-cancel-button" type="button" data-picker-cancel>Hủy</button>
+          <button class="save-button picker-confirm-button" id="tp-confirm-button" type="button">Xác nhận</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog class="settings-dialog picker-dialog" id="date-picker-dialog" aria-labelledby="date-picker-title">
+      <div class="settings-form picker-dialog-body">
+        <div class="dialog-heading">
+          <div><span class="eyebrow">NGÀY THÁNG</span><h2 id="date-picker-title">Chọn ngày</h2></div>
+          <button class="close-button" type="button" aria-label="Đóng">×</button>
+        </div>
+        <div class="picker-presets">
+          <button class="preset-chip" type="button" data-date-preset="0">Hôm nay</button>
+          <button class="preset-chip" type="button" data-date-preset="-1">Hôm qua</button>
+          <button class="preset-chip" type="button" data-date-preset="-7">7 ngày trước</button>
+        </div>
+        <div class="dp-nav">
+          <button class="dp-nav-button" id="dp-prev-month" type="button" aria-label="Tháng trước">‹</button>
+          <div class="dp-month-year">
+            <select class="dp-select" id="dp-month-select" aria-label="Tháng"></select>
+            <select class="dp-select" id="dp-year-select" aria-label="Năm"></select>
+          </div>
+          <button class="dp-nav-button" id="dp-next-month" type="button" aria-label="Tháng sau">›</button>
+        </div>
+        <div class="dp-weekdays" aria-hidden="true">
+          <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
+        </div>
+        <div class="dp-grid" id="dp-calendar-grid"></div>
+        <div class="picker-actions">
+          <button class="picker-cancel-button" type="button" data-picker-cancel>Hủy</button>
+          <button class="save-button picker-confirm-button" id="dp-confirm-button" type="button">Xác nhận</button>
         </div>
       </div>
     </dialog>

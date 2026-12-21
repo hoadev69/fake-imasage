@@ -460,6 +460,7 @@ function openSettings() {
   settingsForm.elements.namedItem('unread').value = String(threadSettings.unread);
   settingsForm.elements.namedItem('service').value = threadSettings.service;
   settingsForm.elements.namedItem('wallpaper').value = conversation.dataset.wallpaper || 'light';
+  window.DateTimePicker?.syncAll();
   settingsDialog.showModal();
 }
 
