@@ -314,73 +314,102 @@ messages.addEventListener('keydown', handleMessageActivation);
 let activeSwipe = null;
 let swipedMessageId = null;
 let swipeClickTimer;
+
+function resetSwipeVisual(swipe) {
+  swipe.row.classList.remove('is-pointer-down');
+  swipe.row.classList.remove('is-swiping');
+  swipe.row.style.removeProperty('--swipe-progress');
+  swipe.bubble.style.transform = '';
+}
+
+function suppressSwipeClick(messageId) {
+  swipedMessageId = messageId;
+  clearTimeout(swipeClickTimer);
+  swipeClickTimer = setTimeout(() => { swipedMessageId = null; }, 450);
+}
+
 messages.addEventListener('pointerdown', (event) => {
-  const isMobileTouch = event.pointerType === 'touch' && window.matchMedia('(max-width: 760px)').matches;
-  const isDesktopMouse = event.pointerType === 'mouse' && event.button === 0 && window.matchMedia('(min-width: 761px)').matches;
-  if (!isMobileTouch && !isDesktopMouse) return;
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
   if (conversation.classList.contains('result-view')) return;
-  const bubble = event.target.closest('.message');
+  if (messages.classList.contains('is-clearing')) return;
+  const row = event.target.closest('.message-row');
+  if (!row) return;
+  const bubble = row.querySelector('.message');
   if (!bubble) return;
-  const row = bubble.closest('.message-row');
-  if (isDesktopMouse) row.classList.add('is-pointer-down');
-  activeSwipe = { id: bubble.dataset.messageId, pointerId: event.pointerId, x: event.clientX, y: event.clientY, bubble, row };
+  if (event.pointerType === 'mouse') row.classList.add('is-pointer-down');
+  activeSwipe = {
+    id: bubble.dataset.messageId,
+    pointerId: event.pointerId,
+    x: event.clientX,
+    y: event.clientY,
+    axis: null,
+    bubble,
+    row,
+  };
 });
+
+messages.addEventListener('touchmove', (event) => {
+  if (activeSwipe?.axis === 'x' && event.cancelable) {
+    event.preventDefault();
+  }
+}, { passive: false });
 
 document.addEventListener('pointermove', (event) => {
   if (!activeSwipe || event.pointerId !== activeSwipe.pointerId) return;
   const deltaX = event.clientX - activeSwipe.x;
   const deltaY = event.clientY - activeSwipe.y;
-  if (Math.abs(deltaY) > Math.abs(deltaX)) return;
+
+  if (!activeSwipe.axis) {
+    if (Math.abs(deltaX) < 8 && Math.abs(deltaY) < 8) return;
+    if (Math.abs(deltaY) > Math.abs(deltaX)) {
+      activeSwipe.axis = 'y';
+      activeSwipe.row.classList.remove('is-pointer-down');
+      return;
+    }
+    activeSwipe.axis = 'x';
+  }
+
+  if (activeSwipe.axis !== 'x') return;
+
   if (deltaX >= 0) {
     activeSwipe.row.classList.remove('is-swiping');
     activeSwipe.row.style.removeProperty('--swipe-progress');
     activeSwipe.bubble.style.transform = '';
     return;
   }
+
   activeSwipe.row.classList.add('is-swiping');
-  const distance = Math.min(-deltaX, 104);
-  const reveal = Math.min(1, Math.max(0, (distance - 12) / 52));
+  const distance = Math.min(-deltaX, 108);
+  const reveal = Math.min(1, Math.max(0, (distance - 10) / 46));
   activeSwipe.row.style.setProperty('--swipe-progress', reveal.toFixed(2));
   activeSwipe.bubble.style.transform = `translateX(${-distance}px)`;
 });
 
-document.addEventListener('pointerup', (event) => {
+function finishSwipe(event, cancelled = false) {
   if (!activeSwipe || event.pointerId !== activeSwipe.pointerId) return;
   const swipe = activeSwipe;
   activeSwipe = null;
-  swipe.row.classList.remove('is-pointer-down');
   const deltaX = event.clientX - swipe.x;
-  const deltaY = event.clientY - swipe.y;
-  if (deltaX < -72 && Math.abs(deltaX) > Math.abs(deltaY) * 1.25) {
+
+  if (!cancelled && swipe.axis === 'x' && deltaX < -56) {
+    swipe.row.classList.remove('is-pointer-down');
     swipe.row.classList.remove('is-swiping');
     swipe.row.classList.add('is-removing');
     swipe.row.style.setProperty('--swipe-progress', '1');
     swipe.bubble.style.transform = 'translateX(-115%)';
-    swipedMessageId = swipe.id;
-    clearTimeout(swipeClickTimer);
-    swipeClickTimer = setTimeout(() => { swipedMessageId = null; }, 450);
-    setTimeout(() => deleteMessage(swipe.id), 250);
+    suppressSwipeClick(swipe.id);
+    setTimeout(() => deleteMessage(swipe.id), 220);
     return;
   }
 
-  if (Math.abs(deltaX) > 12 && Math.abs(deltaX) > Math.abs(deltaY)) {
-    swipedMessageId = swipe.id;
-    clearTimeout(swipeClickTimer);
-    swipeClickTimer = setTimeout(() => { swipedMessageId = null; }, 450);
+  if (swipe.axis === 'x' || Math.abs(deltaX) > 10) {
+    suppressSwipeClick(swipe.id);
   }
-  swipe.row.classList.remove('is-swiping');
-  swipe.row.style.removeProperty('--swipe-progress');
-  swipe.bubble.style.transform = '';
-});
+  resetSwipeVisual(swipe);
+}
 
-document.addEventListener('pointercancel', (event) => {
-  if (activeSwipe?.pointerId !== event.pointerId) return;
-  activeSwipe.row.classList.remove('is-pointer-down');
-  activeSwipe.row.classList.remove('is-swiping');
-  activeSwipe.row.style.removeProperty('--swipe-progress');
-  activeSwipe.bubble.style.transform = '';
-  activeSwipe = null;
-});
+document.addEventListener('pointerup', (event) => finishSwipe(event, false));
+document.addEventListener('pointercancel', (event) => finishSwipe(event, true));
 
 messageForm.addEventListener('submit', (event) => {
   if (event.submitter?.value !== 'save') return;
