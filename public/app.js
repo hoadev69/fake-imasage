@@ -297,7 +297,6 @@ async function exportConversationImage() {
     exportShareButton.hidden = !canShareFile;
 
     exportDialog.showModal();
-    exportDownloadLink.click();
     showToast('Đã tạo ảnh hội thoại');
   } catch (error) {
     console.error('Không thể xuất ảnh hội thoại', error);
