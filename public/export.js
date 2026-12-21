@@ -448,10 +448,20 @@
     ctx.restore();
   }
 
+  const FILENAME_SEQ_KEY = 'fake-imasage-img-seq';
+
   function formatFilename() {
-    const now = new Date();
-    const p = (n) => String(n).padStart(2, '0');
-    return `fake-imessage-${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}.png`;
+    let seq = Math.floor(1000 + Math.random() * 9000);
+    try {
+      const saved = Number.parseInt(global.localStorage?.getItem(FILENAME_SEQ_KEY), 10);
+      if (Number.isInteger(saved) && saved >= 1000 && saved <= 9999) {
+        seq = saved >= 9999 ? 1000 : saved + 1;
+      }
+      global.localStorage?.setItem(FILENAME_SEQ_KEY, String(seq));
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn localStorage
+    }
+    return `IMG_${seq}.png`;
   }
 
   function exportToPng(state) {
